@@ -332,8 +332,11 @@ def refresh_skill_calls():
         with _skills_lock:
             last, pending = _skills["last_id"], list(_skills["pending"])
         rows = c.execute(SKILL_CALLS.format(ids="p.id > ? and p.id <= ?"), (last, top)).fetchall()
-        for pid in pending:  # calls that were still running the last time
-            rows += c.execute(SKILL_CALLS.format(ids="p.id = ?"), (pid,)).fetchall()
+        # calls that were still running the last time, in as few queries as possible (on OpenCode 2.x a
+        # lookup by id reads the whole view)
+        for i in range(0, len(pending), 500):
+            chunk = pending[i:i + 500]
+            rows += c.execute(SKILL_CALLS.format(ids="p.id in (%s)" % ",".join("?" * len(chunk))), chunk).fetchall()
         templates = command_templates()
         texts = []
         if templates or PROMPT_TEXT:

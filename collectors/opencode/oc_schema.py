@@ -1,6 +1,6 @@
 """Reads OpenCode 2.x databases with the queries written for OpenCode 1.x.
 
-OpenCode 2.x (2.4 and later) replaced the tables `session`, `message` and `part` with `session_v2`,
+OpenCode 2.x (checked with 2.4.2) replaced the tables `session`, `message` and `part` with `session_v2`,
 `session_message` and `session_part`, and changed the JSON of each row:
 
 | 1.x                                   | 2.x                                                        |

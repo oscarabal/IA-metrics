@@ -59,8 +59,10 @@ class ToolIndex:
             with self.lock:
                 last, pending = self.last_id, list(self.pending)
             rows = conn.execute(TOOL_PARTS.format(ids="p.id > ? and p.id <= ?"), (last, top)).fetchall()
-            for pid in pending:
-                rows += conn.execute(TOOL_PARTS.format(ids="p.id = ?"), (pid,)).fetchall()
+            # in as few queries as possible: on OpenCode 2.x each lookup by id reads the whole view
+            for i in range(0, len(pending), 500):
+                chunk = pending[i:i + 500]
+                rows += conn.execute(TOOL_PARTS.format(ids="p.id in (%s)" % ",".join("?" * len(chunk))), chunk).fetchall()
             with self.lock:
                 for pid, sess, msg, t, ptype, tool, status, err, args, skill in rows:
                     if ptype == "compaction":
