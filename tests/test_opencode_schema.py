@@ -101,6 +101,36 @@ class SchemaVersion(unittest.TestCase):
         self.assertNotIn("message", {n for (n,) in sqlite3.connect(path).execute("select name from sqlite_master")})
 
 
+class PendingCalls(unittest.TestCase):
+    def test_running_call_is_read_again_when_it_finishes(self):
+        """A tool call seen while running is looked up again by id until it finishes (coach/index.py)."""
+        from coach.index import ToolIndex
+        path, c = database("pending.db", v2=True)
+        c.execute("insert into project(id,worktree,time_created,time_updated,sandboxes) values('p','/w',1,1,'[]')")
+        c.execute("insert into session_v2(id,project_id,slug,directory,version,time_created,time_updated) "
+                  "values('s','p','s','/w','2.4.2',1,1)")
+        c.execute("insert into session_message values('msg_a','s','assistant',0,5,5,?)",
+                  (json.dumps({"agent": "build", "model": {"providerID": "p", "id": "m"}, "content": [], "time": {"created": 5}}),))
+
+        def tool(status, **state):
+            return json.dumps({"type": "tool", "id": "c1", "name": "shell", "time": {"created": 6},
+                               "state": dict(state, status=status, input={"command": "sleep 9"})})
+        c.execute("insert into session_part values('msg_a','s',0,'tool','c1',6,6,?)", (tool("running", metadata={}),))
+        c.commit()
+        index = ToolIndex()
+        ro = sqlite3.connect("file:" + path + "?mode=ro", uri=True)
+        oc_schema.adapt(ro)
+        index.refresh(ro)
+        self.assertEqual([(x.tool, x.status) for x in index.snapshot()[0]], [("shell", "running")])
+        self.assertEqual(len(index.pending), 1)
+        c.execute("update session_part set data = ?, time_updated = 9", (tool("error", error={"type": "aborted", "message": "Tool execution interrupted"}),))
+        c.commit()
+        index.refresh(ro)
+        calls = index.snapshot()[0]
+        self.assertEqual([(x.tool, x.status, x.error_class) for x in calls], [("shell", "error", "aborted")])
+        self.assertEqual(index.pending, set())
+
+
 class Catalog(unittest.TestCase):
     def test_v3_price_in_v1_shape(self):
         cost = {"text": {"input": {"price": 5, "cache": {"read": 0.5, "write": {"5m": 6.25, "1h": 10}}},

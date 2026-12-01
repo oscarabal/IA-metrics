@@ -149,9 +149,11 @@ def render_prices(rows, grafana_url, have_models):
     banner = ('<div class="card bad"><b>%d modelos sin precio</b> (resaltados en la tabla): OpenCode guardó coste 0 y no hay precio '
               'para ese modelo en el catálogo de models.dev, ni de su proveedor ni de su fabricante, así que su coste no cuenta en el dashboard. '
               'Puedes darle precio en la configuración de OpenCode (<code>provider.&lt;id&gt;.models.&lt;id&gt;.cost</code>); '
-              'IA-metrics lo leerá de models.json cuando OpenCode lo actualice.</div>' % len(flagged)) if flagged else ""
+              'con OpenCode 1.x, IA-metrics lo leerá de models.json cuando OpenCode lo actualice. Con OpenCode 2.x, IA-metrics lee el '
+              'catálogo de models.dev que OpenCode guarda en opencode.db, que no incluye los precios de tu configuración.</div>' % len(flagged)) if flagged else ""
     if not have_models:
-        banner += '<div class="card sub">No se encuentra models.json (caché de OpenCode): no se pueden mostrar los precios.</div>'
+        banner += ('<div class="card sub">No se encuentra el catálogo de models.dev (models.json en OpenCode 1.x; en 2.x, dentro de '
+                   'opencode.db, que OpenCode descarga al arrancar): no se pueden mostrar los precios.</div>')
     total_api, total_stored = sum(r[11] for r in rows), sum(r[4] for r in rows)
     return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>Precios de los modelos de OpenCode</title><style>%s%s</style></head><body><div class='wrap'>"
