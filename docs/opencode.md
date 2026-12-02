@@ -57,6 +57,7 @@ Filtros de arriba: el **selector de tiempo** de Grafana, **Proyecto** y **Texto 
 | Comandos · Skills | Activaciones y coste de los turnos en que se usaron, desplegables por modelo y agente. |
 | Prompts más caros | Los 15 turnos más caros: texto, proyecto, sesión, agente, modelo y coste. Un comando aparece como `/nombre`; los subagentes cuentan en su propia sesión. |
 | Detalle por modelo | Mensajes, tokens, coste, porcentaje del coste y USD por millón de tokens. |
+| Eficacia por modelo | Cómo de limpios salen los turnos de cada modelo: % de turnos sin errores evitables, bucles, interrupción ni rechazo; errores evitables cada 100 llamadas; % interrumpidos, reintentados (interrumpir y volver a escribir antes de dos minutos) y rechazados; coste por turno, **coste por turno limpio**, y turnos y coste por sesión, que cuentan las iteraciones del usuario (una sesión con varios modelos cuenta para cada uno). Sale del dataset `prompts` (ADR 0011). Limpio no es correcto: mide fricción, no la calidad del resultado. Los subagentes cuentan en sus propios turnos. En naranja, los modelos con menos de 20 turnos. |
 
 ### Actividad diaria por modelo
 

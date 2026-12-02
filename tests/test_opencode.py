@@ -198,6 +198,20 @@ class OpenCodeCollector(unittest.TestCase):
         self.assertAlmostEqual(by["msg_0006"]["cost"], 0.80, places=9)
         self.assertAlmostEqual(sum(r["cost"] for r in rows), self.exp["cost"], places=6)   # every answer has its prompt
 
+    def test_prompt_outcomes(self):
+        """Each turn says how cleanly it went (ADR 0011): an avoidable edit error, an aborted answer, clean turns."""
+        cols = "turns,calls,avoidable_errors,loop_calls,interrupted,retried,rejected,clean"
+        by = {r["prompt_id"]: r for r in self.api("prompts", group="prompt_id", measures=cols)}
+        self.assertEqual((by["msg_0001"]["calls"], by["msg_0001"]["avoidable_errors"], by["msg_0001"]["clean"]), (3, 1, 0))
+        self.assertEqual((by["msg_0006"]["interrupted"], by["msg_0006"]["retried"], by["msg_0006"]["clean"]), (1, 0, 0))
+        for clean in ("msg_0004", "msg_0009", "msg_0011"):
+            self.assertEqual((by[clean]["calls"], by[clean]["clean"]), (1, 1), clean)
+        rows = self.api("prompts", group="model", measures="turns,clean,calls,avoidable_errors", distinct="session",
+                        calc="errors_100:avoidable_errors*100/calls;turns_session:turns/distinct_session")
+        sonnet = next(r for r in rows if r["model"] == "claude-sonnet-4-5")
+        self.assertAlmostEqual(sonnet["errors_100"], 100 / 5)   # 1 avoidable error in 5 calls
+        self.assertAlmostEqual(sonnet["turns_session"], 3 / 2)  # msg_0001 and msg_0011 in ses_aaa001, msg_0009 in ses_bbb002
+
     def test_prompts_masked(self):
         status, body = self.srv.get("/data/prompts?group=prompt&mask=prompt")
         self.assertEqual(status, 200)

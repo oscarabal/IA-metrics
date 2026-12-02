@@ -84,6 +84,7 @@ por defecto).
 | --- | --- |
 | Cuota de coste y de tokens por modelo | Los 10 modelos que más cuestan y el resto como «otros». |
 | Detalle por modelo y effort | Coste de cada combinación. |
+| Eficacia por modelo | Cómo de limpios salen los turnos de cada modelo: % de turnos sin errores evitables, bucles, interrupción ni rechazo; errores evitables cada 100 llamadas; % interrumpidos, reintentados (interrumpir y volver a escribir antes de dos minutos) y rechazados; coste por turno, **coste por turno limpio**, y turnos y coste por sesión, que cuentan las iteraciones del usuario (una sesión con varios modelos cuenta para cada uno). Sale del dataset `prompts` (ADR 0011). Limpio no es correcto: mide fricción, no la calidad del resultado. En naranja, los modelos con menos de 20 turnos. |
 
 ### Sesiones, skills y prompts
 

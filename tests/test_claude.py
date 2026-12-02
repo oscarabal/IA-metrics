@@ -21,6 +21,7 @@ import index  # noqa: E402
 import map as collector  # noqa: E402
 import pricing  # noqa: E402
 from coach import metrics as coach_metrics, report as coach_report  # noqa: E402
+import ledger_source  # noqa: E402
 import legacy_oracle  # noqa: E402
 
 
@@ -293,6 +294,38 @@ class ClaudeCollector(unittest.TestCase):
         self.assertAlmostEqual(top["cost"], fixtures.CC_TELEMETRY_COST["req_003"], places=9)
         total = sum(r["cost"] for r in rows)
         self.assertAlmostEqual(total, self.api("usage")[0]["cost"] - self.api("usage", **{"f.subagent": "sí"})[0]["cost"], places=9)
+
+    def test_prompt_outcomes(self):
+        """Each turn says how cleanly it went (ADR 0011): the first one read a file and failed an avoidable Edit."""
+        cols = "turns,calls,avoidable_errors,loop_calls,interrupted,retried,rejected,clean"
+        by = {r["prompt_id"]: r for r in self.api("prompts", group="prompt_id", measures=cols)}
+        self.assertEqual((by["p0"]["calls"], by["p0"]["avoidable_errors"], by["p0"]["clean"]), (2, 1, 0))  # Skill: no result yet
+        others = [r for k, r in by.items() if k != "p0"]
+        self.assertTrue(others)
+        self.assertTrue(all(r["clean"] == 1 and r["calls"] == 0 for r in others))
+        total = self.api("prompts", measures="turns,clean")[0]
+        self.assertEqual((total["turns"], total["clean"]), (len(by), len(by) - 1))
+        # the panel: clean share and cost per clean turn by model
+        rows = self.api("prompts", group="model", measures="turns,clean,cost", distinct="session",
+                        calc="pct_clean:clean/turns;cost_clean:cost/clean;turns_session:turns/distinct_session;cost_session:cost/distinct_session")
+        sonnet = next(r for r in rows if r["model"] == "claude-sonnet-4-5")
+        self.assertAlmostEqual(sonnet["pct_clean"], 0.5)
+        self.assertAlmostEqual(sonnet["cost_clean"], sonnet["cost"])
+        self.assertAlmostEqual(sonnet["turns_session"], 2)             # two prompts in one session: the user iterated
+        self.assertAlmostEqual(sonnet["cost_session"], sonnet["cost"])
+
+    def test_turn_outcomes(self):
+        """Loops, a quick retry after an interruption and a rejection, from the session's calls."""
+        call = lambda turn, tool, h, status, cls=None: [1000, tool, "m", turn, h, status, cls, False, 0, 0, None, None]
+        s = {"calls": [call("t1", "Bash", "h1", "ok")] * 3 + [call("t1", "TodoWrite", "h2", "ok")] * 3
+                      + [call("t2", "Edit", "h3", "error", "user_rejected"), call("t2", "Read", "h4", "error", "not_found"),
+                         call("t2", "Read", "h5", None)],
+             "turns": {"t1": 1000, "t2": 60000, "t3": 500000}, "interrupts": [(30000, "t1"), (300000, "t2")]}
+        out = ledger_source._turn_outcomes(s)
+        self.assertEqual({k: out["t1"][k] for k in ("calls", "loop_calls", "interrupted", "retried", "clean")},
+                         {"calls": 6, "loop_calls": 2, "interrupted": 1, "retried": 1, "clean": 0})   # TodoWrite: not a loop
+        self.assertEqual({k: out["t2"][k] for k in ("calls", "avoidable_errors", "rejected", "interrupted", "retried")},
+                         {"calls": 2, "avoidable_errors": 1, "rejected": 1, "interrupted": 1, "retried": 0})  # 200 s later: no retry
 
     def test_prompt_text_opt_in_never_archived(self):
         import shutil

@@ -62,7 +62,9 @@ contrato de datos ([ADR 0001](../adr/0001-pila-unica-docker-compose-con-perfiles
   herramientas, agrupables, filtrables y con zona horaria local. Conjuntos: `usage`, `sessions`, `tools`,
   `prompts`, `compactions`, `skills`, y en Claude Code además `interrupts`, `commands` y `background` (coste
   de las llamadas que no se escriben en la conversación: solo telemetría). Motor en
-  `collectors/common/ledger.py`; contrato en el docstring de cada `ledger_source.py`.
+  `collectors/common/ledger.py`; contrato en el docstring de cada `ledger_source.py`. Cada fila de `prompts`
+  lleva además cómo salió el turno (`turns`, `calls`, `avoidable_errors`, `loop_calls`, `interrupted`, `retried`,
+  `rejected`, `clean`; [ADR 0011](../adr/0011-eficacia-por-modelo.md)), para el panel «Eficacia por modelo».
 - **`/metrics`**: texto Prometheus con lo que es estado actual; nunca series por día.
 - **`/coach/*`, `/report`, `/report.md`, `/report.json`**: informe de mejoras (reglas D1–D10 comunes, C1–C6
   de Claude Code, D11 de OpenCode).
@@ -105,3 +107,4 @@ Toda ruta pasa primero por `common/security.py` ([08](08-crosscutting-concepts.m
 | `report_page.py`, `html_page.py` | Página del informe; CSS y funciones de las páginas |
 | `markdown.py` | Formato del informe (celdas en una línea) |
 | `coach_rules.py` | Catálogo de reglas, umbrales de D1–D10, severidad y forma de un hallazgo, comunes a los dos informes |
+| `outcomes.py` | Columnas de resultado de un turno en `prompts` y la regla de bucle que comparten D3 y el panel «Eficacia por modelo» ([ADR 0011](../adr/0011-eficacia-por-modelo.md)) |

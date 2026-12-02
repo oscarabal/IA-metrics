@@ -14,7 +14,9 @@ tools        one row per finished tool call: ts, session, project, tool, model, 
              error_class, calls, errors, avoidable_errors (errors not in ledger.UNAVOIDABLE_ERRORS)
 prompts      one row per turn (a user message and every assistant message answering it): ts, session,
              project, subagent, prompt_id, model (the one that cost most), agent, prompt (its opening; the
-             dashboard asks for asterisks with mask=prompt), cost, tokens, messages
+             dashboard asks for asterisks with mask=prompt), cost, tokens, messages, and how cleanly it went
+             (ADR 0011, common/outcomes.py): turns, calls, avoidable_errors, loop_calls, interrupted, retried,
+             rejected, clean
 compactions  ts, session, project, compactions
 skills       skill and command activations and the cost of the turns they ran in: ts, kind, skill,
              project, provider, model, agent, result, activations, ok, failed, cost. An activation
@@ -24,8 +26,9 @@ skills       skill and command activations and the cost of the turns they ran in
 import sys
 
 import api_prices
-from common import ledger
+from common import coach_rules, ledger, outcomes
 from coach import metrics as coach_metrics
+from coach.report import NOT_LOOPS
 
 
 def _exporter():
@@ -84,8 +87,9 @@ PROMPT_TEXT_OFF = "(el colector no lee el texto: PROMPT_TEXT=0)"
 
 def prompts():
     ex = _exporter()
-    msgs, sess, _calls, _comp = _snapshot()
+    msgs, sess, calls, _comp = _snapshot()
     by_id = {m.id: m for m in msgs}
+    results = _turn_outcomes(msgs, calls, by_id)
     with ex._skills_lock:
         texts = dict(ex._skills.get("prompts", {}))
     turns = {}
@@ -108,8 +112,46 @@ def prompts():
         rows.append({"ts": user.time if user else t["first"], "session": t["session"], "project": s.get("project", "global"),
                      "subagent": "sí" if s.get("parent") else "no", "prompt_id": parent, "model": model, "agent": agent,
                      "prompt": texts.get(parent, "") if ex.PROMPT_TEXT else PROMPT_TEXT_OFF,
-                     "cost": t["cost"], "tokens": t["tokens"], "messages": t["messages"]})
+                     "cost": t["cost"], "tokens": t["tokens"], "messages": t["messages"],
+                     **(results.get(parent) or outcomes.turn(0, 0, (), False, False, False))})
     return rows
+
+
+def _turn_outcomes(msgs, calls, by_id):
+    """user message id -> the outcome columns of the turn it opened (common/outcomes.py), from its tool calls
+    (the same ones and the same avoidable classes as `tools`) and its aborted answers."""
+    per = {}
+
+    def entry(parent):
+        return per.setdefault(parent, {"calls": 0, "avoidable": 0, "keys": [], "rejected": False,
+                                       "aborted": False, "retried": False})
+
+    for c in calls:
+        m = by_id.get(c.message)
+        if c.status in ("pending", "running") or not m or not m.parent:
+            continue
+        t = entry(m.parent)
+        t["calls"] += 1
+        if c.status == "error" and c.error_class not in ledger.UNAVOIDABLE_ERRORS:
+            t["avoidable"] += 1
+        if c.status == "error" and c.error_class in outcomes.REJECTED_CLASSES:
+            t["rejected"] = True
+        if c.tool not in NOT_LOOPS:
+            t["keys"].append(c.arg_key)
+    asked = {}
+    for m in msgs:
+        if m.role == "user":
+            asked.setdefault(m.session, []).append(m.time)
+    for m in msgs:
+        if m.role != "assistant" or not m.parent or m.error != "MessageAbortedError":
+            continue
+        t = entry(m.parent)
+        t["aborted"] = True
+        end = m.done or m.time
+        nxt = [x for x in asked.get(m.session, []) if x > end]
+        t["retried"] = t["retried"] or bool(nxt and min(nxt) - end <= coach_rules.D9_QUICK_RETRY_MS)
+    return {parent: outcomes.turn(t["calls"], t["avoidable"], t["keys"], t["aborted"], t["retried"], t["rejected"])
+            for parent, t in per.items()}
 
 
 def compactions():

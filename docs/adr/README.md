@@ -11,5 +11,6 @@
 | [0008](0008-instalador-unico-en-python-multiplataforma.md) | Instalador único en Python, multiplataforma | aceptada |
 | [0009](0009-instalador-sin-python-en-el-equipo.md) | Python en el equipo deja de ser requisito: el instalador corre en un contenedor si falta | aceptada |
 | [0010](0010-compatibilidad-con-opencode-2.md) | Compatibilidad con OpenCode 2.x mediante vistas temporales con la forma de 1.x | aceptada |
+| [0011](0011-eficacia-por-modelo.md) | Eficacia por modelo a partir del resultado de cada turno | aceptada (fase 1) |
 
 El número 0003 no se usa: su propuesta se fusionó en la 0002.
