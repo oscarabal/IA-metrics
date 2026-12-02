@@ -118,6 +118,8 @@ expensive. This is the key chart to decide which tasks to move to a cheaper mode
 **Detalle por modelo y effort** (detail per model and effort). Table with the cost of each model and effort
 combination, with the total in the footer.
 
+**Eficacia por modelo** (effectiveness per model). One row per model with its turns (a prompt and everything done to answer it, attributed to the model that cost most). A turn is *clean* when it had no avoidable tool errors, no calls repeated in a loop, no interruption and no user rejection. Columns: turns (orange below 20: the comparison is not reliable), share of clean turns (green from 80 %, red below 60 %), cost per clean turn (total cost over clean turns: the one that joins effectiveness and cost), turns per session and cost per session (the iterations: a model that needs more prompts for the same work comes out worse even if each turn is clean; a session with several models counts for each), cost per turn, avoidable errors per 100 calls, calls in loops, share interrupted, share retried (stopped and written again within two minutes), share rejected and cost. Clean does not mean correct: it measures friction, not the quality of the result. And models do not get the same tasks: filter by project to compare similar work (ADR 0011).
+
 ### Sesiones, skills y prompts (sessions, skills and prompts)
 
 **Contexto de las sesiones** (session context). Recent active sessions (up to 30). For each one: the share of
@@ -249,6 +251,8 @@ cost most. Subagents count separately, in their own session.
 
 **Detalle por modelo** (detail per model). One row per provider and model, from highest to lowest cost, with
 totals in the footer.
+
+**Eficacia por modelo** (effectiveness per model). One row per model with its turns (a prompt and everything done to answer it, attributed to the model that cost most; subagents, in their own turns). A turn is *clean* when it had no avoidable tool errors, no calls repeated in a loop, no interruption and no user rejection. Columns: turns (orange below 20: the comparison is not reliable), share of clean turns (green from 80 %, red below 60 %), cost per clean turn (total cost over clean turns: the one that joins effectiveness and cost), turns per session and cost per session (the iterations: a model that needs more prompts for the same work comes out worse even if each turn is clean; a session with several models counts for each), cost per turn, avoidable errors per 100 calls, calls in loops, share interrupted, share retried (stopped and written again within two minutes), share rejected and cost. Clean does not mean correct: it measures friction, not the quality of the result. And models do not get the same tasks: filter by project to compare similar work (ADR 0011).
 
 ### Actividad diaria por modelo (daily activity per model)
 

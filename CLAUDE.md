@@ -24,7 +24,9 @@ docker compose up -d --force-recreate otel-collector    # aplicar cambios en con
 - `collectors/common/` — código compartido: `ledger.py` (motor de consultas y API `/data`, ADR 0002),
   `security.py` (cabecera Host), `report_page.py` (página del informe), `html_page.py` (CSS y helpers de las
   páginas), `markdown.py` (formato del informe), `coach_rules.py` (catálogo de reglas, umbrales de D1–D10,
-  severidad y forma de un hallazgo: los dos `coach/report.py` los importan; un umbral se cambia solo ahí).
+  severidad y forma de un hallazgo: los dos `coach/report.py` los importan; un umbral se cambia solo ahí),
+  `outcomes.py` (columnas de resultado de cada turno en `prompts` y la regla de bucle de D3, ADR 0011: el panel
+  «Eficacia por modelo» y el informe cuentan igual).
 - `collectors/*/ledger_source.py` — el registro por petición de cada herramienta: los conjuntos de
   datos que sirve `/data`. Mismas columnas en las dos; si añades una, añádela en ambas.
 - `collectors/claude/prices.json` + `pricing.py` — tabla de precios versionada por fecha (y, para los modelos que

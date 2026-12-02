@@ -17,7 +17,8 @@ tools        finished tool calls: ts, session, project, tool, model, status, err
              includes waiting for a permission prompt)
 prompts      one row per turn (a prompt and every model call answering it): ts, session, project,
              prompt_id, model (the one that cost most), prompt (its opening, only with PROMPT_TEXT=1),
-             cost, tokens, messages
+             cost, tokens, messages, and how cleanly it went (ADR 0011, common/outcomes.py): turns, calls,
+             avoidable_errors, loop_calls, interrupted, retried, rejected, clean
 compactions  ts, session, project, trigger, compactions
 interrupts   answers the user stopped: ts, session, project, interrupts
 skills       skill and command uses: ts, kind (skill | command), skill, project, activations, ok,
@@ -30,8 +31,9 @@ background   telemetry requests with no message in any conversation (session tit
              without telemetry. See it in «Llamadas de fondo» (ADR 0002: what is still lost with the stack stopped).
 """
 import index
-from common import ledger
+from common import coach_rules, ledger, outcomes
 from coach.errors import NOT_AVOIDABLE
+from coach.report import NOT_LOOPS
 
 NO_TELEMETRY = "desconocido"
 # What the «Texto» column says if the collector runs with PROMPT_TEXT=0
@@ -44,7 +46,7 @@ def _sessions():
         sessions = [dict(s, msgs=list(s["msgs"].values()), calls=list(s["calls"].values()),
                          compactions=list(s["compactions"]), interrupts=list(s["interrupts"]),
                          commands=list(s["commands"]), skills=list(s["skills"]),
-                         command_prompts=dict(s["command_prompts"]))
+                         command_prompts=dict(s["command_prompts"]), turns=dict(s.get("turns") or {}))
                     for s in ix.sessions.values()]
         costs = dict(ix.costs)
         requests = dict(ix.requests)
@@ -128,12 +130,44 @@ def prompts():
             t["tokens"] += m[2] + m[3] + m[4] + m[5]
             t["messages"] += 1
             t["by_model"][m[1]] = t["by_model"].get(m[1], 0) + cost
+        results = _turn_outcomes(s)
         for turn, t in turns.items():
-            rows.append({"ts": (s.get("turns") or {}).get(turn) or t["ts"], "session": s["id"], "project": s["project"],
-                         "prompt_id": turn, "model": max(t["by_model"], key=t["by_model"].get),
-                         "prompt": texts.get(turn, "") if index.PROMPT_TEXT else PROMPT_TEXT_OFF,
-                         "cost": t["cost"], "tokens": t["tokens"], "messages": t["messages"]})
+            rows.append(dict({"ts": (s.get("turns") or {}).get(turn) or t["ts"], "session": s["id"], "project": s["project"],
+                              "prompt_id": turn, "model": max(t["by_model"], key=t["by_model"].get),
+                              "prompt": texts.get(turn, "") if index.PROMPT_TEXT else PROMPT_TEXT_OFF,
+                              "cost": t["cost"], "tokens": t["tokens"], "messages": t["messages"]},
+                             **(results.get(turn) or outcomes.turn(0, 0, (), False, False, False))))
     return rows
+
+
+def _turn_outcomes(s):
+    """prompt id -> the outcome columns of that turn (common/outcomes.py), from the session's tool calls
+    (the same ones and the same avoidable classes as `tools`) and interruptions."""
+    per = {}
+    for c in s["calls"]:  # [ts, tool, model, turn, arg hash, status, error class, sidechain, ...]
+        if not c[0] or not c[5] or not c[3]:
+            continue
+        t = per.setdefault(c[3], {"calls": 0, "avoidable": 0, "keys": [], "rejected": False})
+        t["calls"] += 1
+        cls = (c[6] or "other") if c[5] == "error" else None
+        if cls and cls not in NOT_AVOIDABLE:
+            t["avoidable"] += 1
+        if cls in outcomes.REJECTED_CLASSES:
+            t["rejected"] = True
+        if c[1] not in NOT_LOOPS:
+            t["keys"].append((c[7], c[4]))  # a subagent repeating the main thread's call is not a loop
+    starts = sorted(v for v in (s.get("turns") or {}).values() if v)
+    stopped = {}
+    for ts, turn in s["interrupts"]:
+        if not turn:
+            continue
+        nxt = next((x for x in starts if ts and x > ts), None)
+        stopped[turn] = stopped.get(turn, False) or bool(nxt and nxt - ts <= coach_rules.D9_QUICK_RETRY_MS)
+    out = {}
+    for turn in set(per) | set(stopped):
+        t = per.get(turn) or {"calls": 0, "avoidable": 0, "keys": [], "rejected": False}
+        out[turn] = outcomes.turn(t["calls"], t["avoidable"], t["keys"], turn in stopped, stopped.get(turn), t["rejected"])
+    return out
 
 
 def compactions():

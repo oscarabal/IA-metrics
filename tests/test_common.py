@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import helpers  # noqa: E402
 
 helpers.use_collector("common")
-from common import coach_rules, html_page, ledger, markdown, security  # noqa: E402
+from common import coach_rules, html_page, ledger, markdown, outcomes, security  # noqa: E402
 
 H = 3600 * 1000
 NIGHT = 1795044600000  # 2026-11-18T23:30:00Z = 2026-11-19 00:30 in Madrid
@@ -85,6 +85,28 @@ class CoachRules(unittest.TestCase):
                                 continue
                             self.fail("%s/coach/report.py, %s, línea %d: umbral %r escrito en la regla; muévelo a common/coach_rules.py"
                                       % (tool, fn.name, node.lineno, c.value))
+
+
+class Outcomes(unittest.TestCase):
+    """common/outcomes.py: the outcome columns of a turn (ADR 0011)."""
+
+    def test_loop_calls_from_three_repeats(self):
+        self.assertEqual(outcomes.loop_calls(["a", "a", "a", "b", "b"]), 2)   # three «a»: two extra; two «b»: not a loop
+        self.assertEqual(outcomes.loop_calls([]), 0)
+
+    def test_clean_turn(self):
+        t = outcomes.turn(4, 0, ["a", "b"], False, False, False)
+        self.assertEqual(set(t), set(outcomes.COLUMNS))
+        self.assertEqual((t["turns"], t["calls"], t["clean"]), (1, 4, 1))
+
+    def test_anything_wrong_makes_it_not_clean(self):
+        for args in ((3, 1, [], False, False, False), (3, 0, ["a"] * 3, False, False, False),
+                     (0, 0, [], True, False, False), (1, 0, [], False, False, True)):
+            self.assertEqual(outcomes.turn(*args)["clean"], 0, args)
+
+    def test_retried_only_after_an_interruption(self):
+        self.assertEqual(outcomes.turn(0, 0, [], False, True, False)["retried"], 0)
+        self.assertEqual(outcomes.turn(0, 0, [], True, True, False)["retried"], 1)
 
 
 class Buckets(unittest.TestCase):

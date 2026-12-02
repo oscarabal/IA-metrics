@@ -118,6 +118,8 @@ pasar a un modelo más económico.
 **Detalle por modelo y effort.** Tabla con el coste de cada combinación de modelo y effort, con el total en el
 pie.
 
+**Eficacia por modelo.** Una fila por modelo con sus turnos (un prompt y todo lo que se hizo para responderlo, atribuido al modelo que más costó). Un turno es *limpio* si no tuvo errores evitables de herramientas, ni llamadas repetidas en bucle, ni interrupción, ni rechazo del usuario. Columnas: turnos (en naranja con menos de 20: la comparación no es fiable), % de turnos limpios (verde desde el 80 %, rojo por debajo del 60 %), coste por turno limpio (coste total entre turnos limpios: la que une eficacia y coste), turnos por sesión y coste por sesión (las iteraciones: un modelo que necesita más prompts para lo mismo sale peor aunque cada turno sea limpio; una sesión con varios modelos cuenta para cada uno), coste por turno, errores evitables cada 100 llamadas, llamadas en bucle, % interrumpidos, % reintentados (interrumpir y volver a escribir antes de dos minutos), % rechazados y coste. Limpio no significa correcto: mide fricción, no la calidad del resultado. Y los modelos no reciben las mismas tareas: filtra por proyecto para comparar trabajo parecido (ADR 0011).
+
 ### Sesiones, skills y prompts
 
 **Contexto de las sesiones.** Las sesiones recientes con actividad (hasta 30). Para cada una: el porcentaje de
@@ -239,6 +241,8 @@ coste no se puede aislar: incluye todo el turno.
 cuentan aparte, en su propia sesión.
 
 **Detalle por modelo.** Una fila por proveedor y modelo, de mayor a menor coste, con totales en el pie.
+
+**Eficacia por modelo.** Una fila por modelo con sus turnos (un prompt y todo lo que se hizo para responderlo, atribuido al modelo que más costó; los subagentes, en sus propios turnos). Un turno es *limpio* si no tuvo errores evitables de herramientas, ni llamadas repetidas en bucle, ni interrupción, ni rechazo del usuario. Columnas: turnos (en naranja con menos de 20: la comparación no es fiable), % de turnos limpios (verde desde el 80 %, rojo por debajo del 60 %), coste por turno limpio (coste total entre turnos limpios: la que une eficacia y coste), turnos por sesión y coste por sesión (las iteraciones: un modelo que necesita más prompts para lo mismo sale peor aunque cada turno sea limpio; una sesión con varios modelos cuenta para cada uno), coste por turno, errores evitables cada 100 llamadas, llamadas en bucle, % interrumpidos, % reintentados (interrumpir y volver a escribir antes de dos minutos), % rechazados y coste. Limpio no significa correcto: mide fricción, no la calidad del resultado. Y los modelos no reciben las mismas tareas: filtra por proyecto para comparar trabajo parecido (ADR 0011).
 
 ### Actividad diaria por modelo
 

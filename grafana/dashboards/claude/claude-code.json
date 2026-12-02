@@ -2,7 +2,7 @@
   "title": "Claude Code",
   "uid": "claude-code",
   "schemaVersion": 39,
-  "version": 13,
+  "version": 15,
   "refresh": "1m",
   "time": {
     "from": "now-7d",
@@ -908,12 +908,457 @@
       }
     },
     {
+      "id": 116,
+      "title": "Eficacia por modelo",
+      "type": "table",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "coach-claude"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "coach-claude"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://claude-collector:9100/data/prompts?from=${__from}&to=${__to}&${project:queryparam}&${sessions:queryparam}&group=model&measures=turns,clean,calls,avoidable_errors,loop_calls,interrupted,retried,rejected,cost&calc=pct_clean:clean/turns;errors_100:avoidable_errors*100/calls;pct_interrupted:interrupted/turns;pct_retried:retried/turns;pct_rejected:rejected/turns;cost_turn:cost/turns;cost_clean:cost/clean;turns_session:turns/distinct_session;cost_session:cost/distinct_session&distinct=session&sort=-turns",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "columns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Turnos"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#FF9830",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 20
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Turnos limpios"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F2495C",
+                      "value": null
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 0.6
+                    },
+                    {
+                      "color": "#73BF69",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interrumpidos"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.25
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reintentados"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.25
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rechazados"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.25
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errores evitables / 100 llamadas"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coste por turno limpio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coste por turno"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coste"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Turnos por sesión"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coste por sesión"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "noValue",
+                "value": "—"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "clean": true,
+              "calls": true,
+              "avoidable_errors": true,
+              "interrupted": true,
+              "rejected": true,
+              "retried": true,
+              "distinct_session": true
+            },
+            "indexByName": {
+              "model": 0,
+              "turns": 1,
+              "pct_clean": 2,
+              "cost_clean": 3,
+              "turns_session": 4,
+              "cost_session": 5,
+              "cost_turn": 6,
+              "errors_100": 7,
+              "loop_calls": 8,
+              "pct_interrupted": 9,
+              "pct_retried": 10,
+              "pct_rejected": 11,
+              "cost": 12
+            },
+            "renameByName": {
+              "model": "Modelo",
+              "turns": "Turnos",
+              "pct_clean": "Turnos limpios",
+              "cost_clean": "Coste por turno limpio",
+              "turns_session": "Turnos por sesión",
+              "cost_session": "Coste por sesión",
+              "cost_turn": "Coste por turno",
+              "errors_100": "Errores evitables / 100 llamadas",
+              "loop_calls": "Llamadas en bucle",
+              "pct_interrupted": "Interrumpidos",
+              "pct_retried": "Reintentados",
+              "pct_rejected": "Rechazados",
+              "cost": "Coste"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Turnos",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "description": "Cómo de limpio sale cada turno (un prompt y todo lo que el modelo hizo para responderlo) según el modelo que más costó en él. Un turno es limpio si no tuvo errores evitables de herramientas, ni llamadas en bucle, ni interrupción, ni rechazo del usuario. «Coste por turno limpio» = coste total / turnos limpios: une eficacia y coste. «Turnos por sesión» y «Coste por sesión» cuentan las iteraciones: un modelo que necesita más prompts para lo mismo sale peor aunque cada turno sea limpio (una sesión que usó varios modelos cuenta para cada uno). «Reintentados»: el usuario interrumpió y volvió a escribir antes de dos minutos. Limpio no significa correcto: mide fricción, no la calidad del resultado. Los modelos no reciben las mismas tareas; filtra por proyecto para comparar trabajo parecido. Con menos de 20 turnos (en naranja) la comparación no es fiable. ADR 0011."
+    },
+    {
       "type": "row",
       "title": "Sesiones, skills y prompts",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 45,
         "w": 24,
         "h": 1
       },
@@ -930,7 +1375,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 46,
         "w": 24,
         "h": 7
       },
@@ -1198,7 +1643,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 53,
         "w": 24,
         "h": 9
       },
@@ -1326,7 +1771,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 62,
         "w": 24,
         "h": 9
       },
@@ -1489,7 +1934,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 62,
+        "y": 71,
         "w": 24,
         "h": 10
       },
@@ -1634,7 +2079,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 81,
         "w": 24,
         "h": 9
       },
@@ -1841,7 +2286,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 81,
+        "y": 90,
         "w": 24,
         "h": 1
       },
@@ -1857,7 +2302,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 82,
+        "y": 91,
         "w": 6,
         "h": 4
       },
@@ -1925,7 +2370,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 82,
+        "y": 91,
         "w": 6,
         "h": 4
       },
@@ -1994,7 +2439,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 82,
+        "y": 91,
         "w": 6,
         "h": 4
       },
@@ -2056,7 +2501,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 82,
+        "y": 91,
         "w": 6,
         "h": 4
       },
@@ -2160,7 +2605,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 86,
+        "y": 95,
         "w": 24,
         "h": 10
       },
@@ -2375,7 +2820,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 96,
+        "y": 105,
         "w": 10,
         "h": 8
       },
@@ -2461,7 +2906,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 96,
+        "y": 105,
         "w": 14,
         "h": 8
       },
@@ -2583,7 +3028,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 104,
+        "y": 113,
         "w": 12,
         "h": 9
       },
@@ -2689,7 +3134,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 104,
+        "y": 113,
         "w": 12,
         "h": 9
       },
@@ -2795,7 +3240,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 113,
+        "y": 122,
         "w": 24,
         "h": 7
       },
@@ -2902,7 +3347,7 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 120,
+        "y": 129,
         "w": 24,
         "h": 1
       },
@@ -2914,7 +3359,7 @@
           "title": "Tokens por modelo",
           "gridPos": {
             "x": 0,
-            "y": 121,
+            "y": 130,
             "w": 12,
             "h": 9
           },
@@ -3017,7 +3462,7 @@
           "title": "Coste por modelo y effort",
           "gridPos": {
             "x": 12,
-            "y": 121,
+            "y": 130,
             "w": 12,
             "h": 9
           },
@@ -3121,7 +3566,7 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 122,
+        "y": 131,
         "w": 24,
         "h": 1
       },
@@ -3137,7 +3582,7 @@
           "description": "Las mismas llamadas de fondo repartidas por su origen (query_source de la telemetría) y modelo.",
           "gridPos": {
             "x": 0,
-            "y": 123,
+            "y": 132,
             "w": 24,
             "h": 7
           },

@@ -17,6 +17,7 @@ from . import inventory
 from . import store as coach_store
 from .errors import ADVICE, NOT_AVOIDABLE
 from common import coach_rules as R  # noqa: E402
+from common.outcomes import LOOP_MIN_REPEATS, loop_calls  # noqa: E402
 from common.coach_rules import FORMAT_VERSION, finding as _finding, pct as _pct, quantile as _quantile, severity  # noqa: E402,F401
 
 SOURCE = "claude-code"
@@ -312,9 +313,9 @@ def turns_stats(p):
     loops, streaks = [], []
     for key, cs in turns.items():
         keys = Counter(c["arg"] for c in cs if c["tool"] not in NOT_LOOPS)
-        repeated = sum(n - 1 for n in keys.values() if n >= 3)
+        repeated = loop_calls(keys.elements())  # common/outcomes.py: the same rule as the «Eficacia» panel
         if repeated:
-            tool = Counter(c["tool"] for c in cs if keys[c["arg"]] >= 3).most_common(1)[0][0]
+            tool = Counter(c["tool"] for c in cs if keys[c["arg"]] >= LOOP_MIN_REPEATS).most_common(1)[0][0]
             loops.append({"turn": key[1], "session": cs[0]["sid"], "tool": tool, "repeated_calls": repeated})
         run = best = 0
         for c in cs:
